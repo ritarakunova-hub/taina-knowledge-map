@@ -175,3 +175,10 @@ The earlier entries above describe the state of the initial source-only review o
 - The remaining release checks in `RELEASE-CHECKLIST.md` still apply, including real-device/storage, IndexedDB atomicity and multi-tab behavior, Excel/LibreOffice export, production hosting headers, and observed user acceptance.
 
 **Current controlled-use boundary:** the V1 may be used only with synthetic or explicitly approved anonymized, non-sensitive data. Do not treat the successful CI run as authorization to store personal, medical, financial, client, credential, or confidential corporate information.
+
+
+## Browser atomicity CI — 29 November 2026
+
+The standalone `tests/browser/indexeddb-atomicity.html` harness is now invoked by `tests/app.spec.ts` in the regular Playwright suite using a same-origin browser route. GitHub Actions [run #46307801954](https://github.com/ritarakunova-hub/taina-knowledge-map/actions/runs/46307801954) passed the browser tests on Chromium together with dependency audit, unit tests and production build at head `34fd048564edf0db0f5438fad299ff58bab5805b`.
+
+The browser test proves native IndexedDB commit and abort rollback for the project record and active pointer using an isolated database. It does not replace testing persistence, CSP/security headers, or multi-tab behavior on the chosen deployment origin and real supported devices; those release checks remain open.
