@@ -136,11 +136,15 @@ test('a second tab is read-only while the first tab owns the project lock', asyn
 
 
 test('real-browser IndexedDB replacement preserves rollback and commits atomically', async ({page}) => {
-  await page.goto('/');
   const testDb = `taina-atomicity-browser-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const html = readFileSync('tests/browser/indexeddb-atomicity.html', 'utf8')
+  const html = readFileSync(new URL('./browser/indexeddb-atomicity.html', import.meta.url), 'utf8')
     .replace('taina-atomicity-browser-test', testDb);
-  await page.setContent(html);
+  await page.route('**/indexeddb-atomicity-smoke-test', route => route.fulfill({
+    status: 200,
+    contentType: 'text/html',
+    body: html
+  }));
+  await page.goto('/indexeddb-atomicity-smoke-test');
   await expect(page.locator('html')).toHaveAttribute('data-result', 'passed', {timeout: 10000});
   await expect(page.locator('#result')).toContainText('ALL BROWSER INDEXEDDB TESTS PASSED');
 });
