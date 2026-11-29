@@ -143,7 +143,7 @@ The earlier entries above describe the state of the initial source-only review o
 - This is still a source review plus automated CI checks, not a penetration test, independent security assessment, or certification.
 - The dependency audit was run with `--audit-level=high`; lower-severity findings, license suitability, malicious-package behavior, and transitive package provenance require separate review.
 - GitHub Pages static hosting does not inherit the local Vite preview's HTTP response headers. The production HTML includes a CSP meta policy, but deployment-level headers such as `X-Content-Type-Options`, `X-Frame-Options` / `frame-ancestors`, and `Permissions-Policy` have not been independently verified on the live response.
-- Real IndexedDB crash/rollback behavior and multi-tab contention have unit coverage and a browser smoke-test harness, but the standalone atomicity harness is not part of the passing Playwright suite yet.
+- An isolated IndexedDB commit/abort rollback test and a second-tab read-only lock test run in Playwright Chromium CI. They verify these paths in the PR test origin, but do not verify storage persistence or header policy on the target host, nor lock release/reload behavior across supported real browsers.
 - No authentication, authorization, encryption at rest, server-side audit log, or team-sharing model exists in V1. Continue to use synthetic or anonymized information only.
 
 **Updated assessment:** the PR branch now passes dependency installation, high/critical dependency audit threshold, unit tests, browser E2E tests, and production build. It is suitable for controlled review and a non-sensitive pilot after merge/deployment checks; it is not approved for confidential corporate data.
