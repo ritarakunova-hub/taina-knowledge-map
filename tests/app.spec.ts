@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
 test('first run creates company and retains it after reload',async({page})=>{await page.goto('/');await expect(page.getByRole('heading',{name:'Моя компания'})).toBeVisible();await page.getByLabel('Название компании').fill('Тестовая сервисная компания');await page.getByRole('button',{name:'Далее →'}).click();await page.getByRole('button',{name:'Далее →'}).click();await page.getByRole('button',{name:'Пропустить диагностику'}).click();await page.getByRole('button',{name:'Перейти к карте знаний'}).click();await expect(page.getByRole('heading',{name:'Ваша карта знаний'})).toBeVisible();await expect(page.getByText('Сохранено локально')).toBeVisible({timeout:5000});await page.reload();await expect(page.getByText('Тестовая сервисная компания')).toBeVisible()});
 test('can create linked owner, process and source',async({page})=>{await page.goto('/');await page.getByLabel('Название компании').fill('Проверка связей');await page.getByRole('button',{name:'Далее →'}).click();await page.getByRole('button',{name:'Далее →'}).click();await page.getByRole('button',{name:'Пропустить диагностику'}).click();await page.getByRole('button',{name:'Перейти к карте знаний'}).click();await page.getByRole('button',{name:'Ответственные'}).click();await page.getByRole('button',{name:/Добавить/}).click();await page.getByLabel('Название',{exact:true}).fill('Алексей');await page.getByLabel('Роль').fill('Операционный руководитель');await page.getByRole('button',{name:'Процессы'}).click();await page.getByRole('button',{name:/Добавить/}).click();await page.getByLabel('Название',{exact:true}).fill('Приём заявки');await page.getByLabel('Цель процесса').fill('Зафиксировать обращение');await page.getByLabel('Результат', {exact: true}).fill('Карточка заявки');await page.getByLabel('Ответственный').selectOption({label:'Алексей'});await page.getByRole('button',{name:'Источники'}).click();await page.getByRole('button',{name:/Добавить/}).click();await page.getByLabel('Название',{exact:true}).fill('Регламент приёма');await page.getByLabel('Расположение').fill('Общий диск');await page.getByLabel('Ответственный').selectOption({label:'Алексей'});await page.getByLabel('Связанный процесс').selectOption({label:'Приём заявки'});await expect(page.getByLabel('Связанный процесс')).toHaveValue(/.+/)});
 test('mobile layout exposes navigation and project content',async({page})=>{await page.setViewportSize({width:390,height:844});await page.goto('/');await expect(page.getByRole('heading',{name:'Моя компания'})).toBeVisible();await expect(page.locator('body')).toBeVisible()});
@@ -131,4 +132,15 @@ test('a second tab is read-only while the first tab owns the project lock', asyn
   await second.close();
   await first.close();
   await context.close();
+});
+
+
+test('real-browser IndexedDB replacement preserves rollback and commits atomically', async ({page}) => {
+  await page.goto('/');
+  const testDb = `taina-atomicity-browser-test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const html = readFileSync('tests/browser/indexeddb-atomicity.html', 'utf8')
+    .replace('taina-atomicity-browser-test', testDb);
+  await page.setContent(html);
+  await expect(page.locator('html')).toHaveAttribute('data-result', 'passed', {timeout: 10000});
+  await expect(page.locator('#result')).toContainText('ALL BROWSER INDEXEDDB TESTS PASSED');
 });
