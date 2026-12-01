@@ -115,3 +115,12 @@
 - способ передачи отчёта и резервной копии.
 
 Публикацию, merge PR и production-релиз утверждает владелец после просмотра итогового кандидата.
+
+
+## Delivery sprint revalidation — 1 December 2026
+
+- Current PR #1 head: `669b74b7e46e4cbc5d27244f0ab9095899abaefe`; full validation passed in [Actions run #46310540802](https://github.com/ritarakunova-hub/taina-knowledge-map/actions/runs/46310540802): locked install, high-threshold dependency audit, unit tests, Playwright browser tests, and production build.
+- The deployment workflow `.github/workflows/deploy.yml` runs on pushes to `main` or manual dispatch. PR validation does not deploy. No merge or deployment was performed during this review.
+- Read-only review of the published GitHub Pages app confirmed that the interface and synthetic example load. A separate tab displayed the app's read-only multi-tab lock. This does not constitute a full browser acceptance run.
+- Manual desktop/mobile (390 px) flows, target-host persistence and response headers, export opening in Excel/LibreOffice, and complete client acceptance remain unchecked.
+- The CI browser suite covers Playwright app flows and isolated IndexedDB commit/abort rollback; see the test job in run #46310540802. Do not mark the remaining target-host/device checks complete based on CI.
