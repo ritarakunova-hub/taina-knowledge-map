@@ -124,3 +124,12 @@
 - Read-only review of the published GitHub Pages app confirmed that the interface and synthetic example load. A separate tab displayed the app's read-only multi-tab lock. This does not constitute a full browser acceptance run.
 - Manual desktop/mobile (390 px) flows, target-host persistence and response headers, export opening in Excel/LibreOffice, and complete client acceptance remain unchecked.
 - The CI browser suite covers Playwright app flows and isolated IndexedDB commit/abort rollback; see the test job in run #46310540802. Do not mark the remaining target-host/device checks complete based on CI.
+
+## Finalization revalidation — 4 December 2026
+
+- **Actual PR #1 head:** `d894a75711954ca034a1634a65cd2773c3d5d18b`. Значение `669b74b7` из раздела выше устарело — использовать это.
+- Локально (Windows 11, Node 24.18): `npm ci` и `npm run build` — успешно; все 13 unit-файлов (`tests/*.test.mjs`) проходят при пофайловом запуске. Покрыты импорт, целостность, merge, блокировка вкладок, CSV, XLSX, диагностика, отчёт, journey, сохранение ревизий.
+- **Playwright (9 сценариев) — BLOCKED в этой среде:** sandbox запрещает запуск дочерних процессов (`spawn EPERM`), поэтому ни раннер, ни браузер не стартуют. Это не результат «тесты не проходят»; подтверждение E2E — только CI.
+- **Ручная приёмка — BLOCKED, требует владельца и внешней среды:** сохранение IndexedDB после перезапуска браузера на реальном устройстве, импорт/замена/merge на копии тестовых данных, скачивание резервной копии, освобождение блокировки двух вкладок, открытие XLSX в Microsoft Excel и LibreOffice, экран 390 px, фактические CSP/security headers на целевом хостинге.
+- Регрессий защиты от потери данных в проверенных сценариях не обнаружено. Утверждать большее (полная ручная приёмка) нельзя: она не выполнялась.
+- Ничего не развёрнуто, PR не слит, production не менялся.
