@@ -25,13 +25,18 @@ export function getJourneySteps(project: Project, stageChecks: boolean[], backup
     typeof source.owner === 'string' && owners.has(source.owner) &&
     typeof source.process === 'string' && processes.has(source.process)
   );
-  const completeGaps = project.gaps.every(gap =>
-    hasText(gap.name) && hasText(gap.type) && hasText(gap.risk) && hasText(gap.priority) &&
-    typeof gap.process === 'string' && processes.has(gap.process) &&
-    ['Открыта', 'В работе', 'Готово', 'Закрыта'].includes(String(gap.status)) &&
-    (!['Высокая', 'Критическая'].includes(String(gap.priority)) ||
-      (typeof gap.owner === 'string' && owners.has(gap.owner)))
-  );
+  // Пустой список пробелов не должен считаться выполненным шагом:
+  // «пробелов нет» подтверждается только явной проверкой (verificationConfirmed).
+  // Если пробелы есть — каждый должен быть разобран, даже при подтверждении.
+  const completeGaps = project.gaps.length > 0
+    ? project.gaps.every(gap =>
+        hasText(gap.name) && hasText(gap.type) && hasText(gap.risk) && hasText(gap.priority) &&
+        typeof gap.process === 'string' && processes.has(gap.process) &&
+        ['Открыта', 'В работе', 'Готово', 'Закрыта'].includes(String(gap.status)) &&
+        (!['Высокая', 'Критическая'].includes(String(gap.priority)) ||
+          (typeof gap.owner === 'string' && owners.has(gap.owner)))
+      )
+    : project.verificationConfirmed;
   const confirmedTest = project.aiTests.some(test =>
     hasText(test.name) && hasText(test.expectedAnswer) &&
     typeof test.source === 'string' && sources.has(test.source) && test.result === 'Подтверждён'
