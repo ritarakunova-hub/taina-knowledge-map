@@ -98,3 +98,6 @@ article p:last-child{margin-bottom:0}
 .journey-step .journey-result{color:var(--gold-light);font-size:13px}
 .journey-step button{margin-top:5px}
 @media(max-width:520px){.journey-summary{padding:17px}.journey-summary strong{font-size:26px}.journey-step{padding-left:16px}}
+
+.file-button{display:inline-block;margin:8px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer;color:var(--text)}
+.file-button input{display:none}

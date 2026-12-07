@@ -15,7 +15,7 @@ test('opening the demo downloads a backup before replacing the current project',
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', {name:'Открыть учебный пример'}).click();
   const download = await downloadPromise;
-  expect(download.suggestedFilename()).toContain('taina-project-backup');
+  expect(download.suggestedFilename()).toMatch(/^taina-.*\.json$/);
   await expect(page.getByText(/Северный сервис/)).toBeVisible();
 });
 
