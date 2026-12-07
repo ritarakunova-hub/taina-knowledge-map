@@ -34,19 +34,17 @@ test('migration fills missing V2 collections and company fields without losing d
   assert.equal(migrated.sources[0].name, 'Source');
 });
 
-test('merge remaps duplicate IDs and preserves imported references', () => {
+test('merge does not duplicate the same record on a repeated import', () => {
   const current = project('current', 'Current');
   const incoming = project('incoming', 'Imported');
   incoming.sources[0].id = current.sources[0].id;
   incoming.aiTests[0].source = incoming.sources[0].id;
   const result = mergeProjects(current, incoming);
-  const importedSource = result.project.sources.find(row => row.name === 'Source' && row.id !== current.sources[0].id);
-  const importedTest = result.project.aiTests.find(row => row.id !== current.aiTests[0].id);
-  assert.equal(result.conflicts, 1);
+  assert.equal(result.skipped, 1);
   assert.equal(result.project.company.name, 'Current');
-  assert.equal(result.project.sources.length, 2);
-  assert.notEqual(importedSource.id, current.sources[0].id);
-  assert.equal(importedTest.source, importedSource.id);
+  assert.equal(result.project.sources.length, 1);
+  const importedTest = result.project.aiTests.find(row => row.id !== current.aiTests[0].id);
+  assert.equal(importedTest.source, current.sources[0].id);
   assert.equal(validProject(result.project), true);
 });
 
