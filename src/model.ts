@@ -1,5 +1,6 @@
 import {openDB} from 'idb';
 import {validateActiveProjectRecord, validateWorkspacePointer, previousActiveProjectToDelete} from './storage-integrity';
+import {validProject} from './integrity';
 export type Stage='collect'|'structure'|'verify'|'activate'|'evolve';
 export type Row={id:string;name:string;[key:string]:string|boolean|string[]};
 export type Project={schemaVersion:number;id:string;company:{name:string;industry:string;teamSize:string;departments:string;ownerName:string};scenario:string;diagnostic:Record<string,string>;sources:Row[];processes:Row[];documents:Row[];gaps:Row[];owners:Row[];aiTests:Row[];tasks:Row[];changes:{id:string;at:string;message:string}[];verificationConfirmed:boolean;updatedAt:string};
@@ -14,6 +15,11 @@ export async function load():Promise<unknown|null>{const d=await db,id=await d.g
   return record;
 }
 export async function save(p:Project){
+  // Не сохраняем проект, который потом не пройдёт load(): иначе лишняя
+  // строка или слишком длинный текст «запирают» карту на экране ошибки.
+  if(!validProject(p)){
+    throw new Error('Проект превышает допустимые лимиты (строки или длина текста). Сократите данные и скачайте резервную копию.');
+  }
   const d=await db;
   // Persist an immutable snapshot and update the active pointer in the same
   // IndexedDB transaction. A tab close or quota error must not leave a new
