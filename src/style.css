@@ -101,3 +101,7 @@ article p:last-child{margin-bottom:0}
 
 .file-button{display:inline-block;margin:8px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer;color:var(--text)}
 .file-button input{display:none}
+
+/* Навигация: заметный текущий раздел и крупные кнопки на телефоне. */
+aside button[aria-current="page"] { outline: 1px solid var(--gold); outline-offset: -1px; }
+@media (max-width: 760px) { aside button { min-height: 44px; } }
