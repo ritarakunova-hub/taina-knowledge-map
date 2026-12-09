@@ -5,7 +5,7 @@ export type Stage='collect'|'structure'|'verify'|'activate'|'evolve';
 export type Row={id:string;name:string;[key:string]:string|boolean|string[]};
 export type Project={schemaVersion:number;id:string;company:{name:string;industry:string;teamSize:string;departments:string;ownerName:string};scenario:string;diagnostic:Record<string,string>;sources:Row[];processes:Row[];documents:Row[];gaps:Row[];owners:Row[];aiTests:Row[];tasks:Row[];changes:{id:string;at:string;message:string}[];verificationConfirmed:boolean;updatedAt:string};
 export const fresh=():Project=>({schemaVersion:2,id:crypto.randomUUID(),company:{name:'',industry:'',teamSize:'',departments:'',ownerName:''},scenario:'solo',diagnostic:{},sources:[],processes:[],documents:[],gaps:[],owners:[],aiTests:[],tasks:[],changes:[],verificationConfirmed:false,updatedAt:new Date().toISOString()});
-const db=openDB('taina-km',1,{upgrade(d){d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('settings')}});
+const db=openDB('taina-km',2,{upgrade(d){if(!d.objectStoreNames.contains('projects')){d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('settings')}if(!d.objectStoreNames.contains('snapshots')){d.createObjectStore('snapshots',{keyPath:'id'})}}});
 export async function load():Promise<unknown|null>{const d=await db,id=await d.get('settings','active');if(id===undefined||id===null){validateWorkspacePointer(id,await d.count('projects'));return null;}const data=await d.get('projects',id);
   // A dangling or mismatched active pointer must never be treated as a fresh
   // workspace: that could let autosave replace the only recoverable state.
@@ -47,4 +47,34 @@ export async function clearAll(){
   await tx.objectStore('projects').clear();
   await tx.objectStore('settings').delete('active');
   await tx.done;
+}
+
+export type SnapshotMeta={id:string;at:string;reason:string;company:string};
+
+/** Внутренняя точка восстановления: храним последние 5. */
+export async function saveSnapshot(project:Project,reason:string){
+  const d=await db;
+  const tx=d.transaction('snapshots','readwrite');
+  await tx.store.put({id:crypto.randomUUID(),at:new Date().toISOString(),reason,project:structuredClone(project)});
+  const all=await tx.store.getAll();
+  const sorted=all.sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  for(const old of sorted.slice(5)) await tx.store.delete(old.id);
+  await tx.done;
+}
+
+export async function listSnapshots():Promise<SnapshotMeta[]>{
+  const d=await db;
+  const all=await d.getAll('snapshots');
+  return all
+    .map((row)=>({id:String(row.id),at:String(row.at),reason:String(row.reason||''),company:String(row.project?.company?.name||'')}))
+    .sort((a,b)=>b.at.localeCompare(a.at));
+}
+
+export async function restoreSnapshot(id:string):Promise<Project>{
+  const d=await db;
+  const snap=await d.get('snapshots',id);
+  if(!snap) throw new Error('Точка восстановления не найдена');
+  if(!validProject(snap.project)) throw new Error('Точка восстановления повреждена');
+  await save(snap.project);
+  return snap.project;
 }

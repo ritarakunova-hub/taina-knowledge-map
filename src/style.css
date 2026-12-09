@@ -105,3 +105,7 @@ article p:last-child{margin-bottom:0}
 /* Навигация: заметный текущий раздел и крупные кнопки на телефоне. */
 aside button[aria-current="page"] { outline: 1px solid var(--gold); outline-offset: -1px; }
 @media (max-width: 760px) { aside button { min-height: 44px; } }
+
+.snapshots { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.snapshots li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.snapshots span { font-size: 12px; color: var(--text-muted); }
