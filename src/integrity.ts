@@ -157,6 +157,29 @@ export function deleteRecord(project: Project, key: ListKey, id: string): Projec
   return next;
 }
 
+/** Сухой прогон объединения: сколько записей добавится, сколько дублей и конфликтов. */
+export function previewMerge(current: Project, incoming: Project): {total: number; newRecords: number; duplicates: number; conflicts: number} {
+  const merged = structuredClone(current);
+  const copy = structuredClone(incoming);
+  const byId = new Map<string, Row>();
+  for (const key of LIST_KEYS) for (const row of merged[key]) byId.set(row.id, row);
+  const normalize = (value: unknown) => String(value ?? '').trim().toLowerCase();
+  let duplicates = 0;
+  let conflicts = 0;
+  for (const key of LIST_KEYS) {
+    for (const row of copy[key]) {
+      const existing = byId.get(row.id);
+      const sameRecord = existing &&
+        normalize(existing.name) === normalize(row.name) &&
+        normalize(existing.type) === normalize(row.type);
+      if (sameRecord) duplicates += 1;
+      else if (existing) conflicts += 1;
+    }
+  }
+  const total = LIST_KEYS.reduce((sum, key) => sum + copy[key].length, 0);
+  return { total, newRecords: total - duplicates, duplicates, conflicts };
+}
+
 /** Merge imported records without overwriting the current company card. All references
  * to an incoming ID are redirected if that ID collides with a current record. */
 export function mergeProjects(current: Project, incoming: Project): {project: Project; conflicts: number; skipped: number} {

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validProject, mergeProjects, migrateProject} from '../src/integrity.ts';
+import {validProject, mergeProjects, previewMerge, migrateProject} from '../src/integrity.ts';
 
 const project = (id, name) => ({
   schemaVersion: 1, id,
@@ -12,6 +12,20 @@ const project = (id, name) => ({
   gaps: [], owners: [],
   aiTests: [{id: `${id}-a1`, name: 'Question', source: `${id}-s1`}],
   tasks: [], changes: [], updatedAt: new Date().toISOString()
+});
+
+test('merge preview counts new records and duplicates before merging', () => {
+  const current = project('preview-current', 'Current');
+  const same = project('preview-current', 'Current');
+  const repeat = previewMerge(current, same);
+  assert.equal(repeat.total, 4);
+  assert.equal(repeat.duplicates, repeat.total);
+  assert.equal(repeat.newRecords, 0);
+
+  const other = project('preview-other', 'Other');
+  const fresh = previewMerge(current, other);
+  assert.equal(fresh.duplicates, 0);
+  assert.equal(fresh.newRecords, fresh.total);
 });
 
 test('import validation rejects malformed projects, duplicate IDs and dangling references', () => {
