@@ -47,7 +47,7 @@ test('JSON backup restores the project after an accidental edit', async ({page})
     else if (dialog.type() === 'confirm') await dialog.accept();
     else await dialog.dismiss();
   });
-  await page.locator('input[type="file"]').setInputFiles(backupPath!);
+  await page.locator('input[accept="application/json"]').setInputFiles(backupPath!);
   await expect(page.getByText('Северный тест')).toBeVisible();
   await expect(page.getByText('Случайно изменённое название')).toHaveCount(0);
 });
