@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {validProject, mergeProjects, migrateProject} from '../src/integrity.ts';
+import {validProject, mergeProjects, previewMerge, migrateProject} from '../src/integrity.ts';
 
 const project = (id, name) => ({
   schemaVersion: 1, id,
@@ -12,6 +12,20 @@ const project = (id, name) => ({
   gaps: [], owners: [],
   aiTests: [{id: `${id}-a1`, name: 'Question', source: `${id}-s1`}],
   tasks: [], changes: [], updatedAt: new Date().toISOString()
+});
+
+test('merge preview counts new records and duplicates before merging', () => {
+  const current = project('preview-current', 'Current');
+  const same = project('preview-current', 'Current');
+  const repeat = previewMerge(current, same);
+  assert.equal(repeat.total, 4);
+  assert.equal(repeat.duplicates, repeat.total);
+  assert.equal(repeat.newRecords, 0);
+
+  const other = project('preview-other', 'Other');
+  const fresh = previewMerge(current, other);
+  assert.equal(fresh.duplicates, 0);
+  assert.equal(fresh.newRecords, fresh.total);
 });
 
 test('import validation rejects malformed projects, duplicate IDs and dangling references', () => {
@@ -34,19 +48,17 @@ test('migration fills missing V2 collections and company fields without losing d
   assert.equal(migrated.sources[0].name, 'Source');
 });
 
-test('merge remaps duplicate IDs and preserves imported references', () => {
+test('merge does not duplicate the same record on a repeated import', () => {
   const current = project('current', 'Current');
   const incoming = project('incoming', 'Imported');
   incoming.sources[0].id = current.sources[0].id;
   incoming.aiTests[0].source = incoming.sources[0].id;
   const result = mergeProjects(current, incoming);
-  const importedSource = result.project.sources.find(row => row.name === 'Source' && row.id !== current.sources[0].id);
-  const importedTest = result.project.aiTests.find(row => row.id !== current.aiTests[0].id);
-  assert.equal(result.conflicts, 1);
+  assert.equal(result.skipped, 1);
   assert.equal(result.project.company.name, 'Current');
-  assert.equal(result.project.sources.length, 2);
-  assert.notEqual(importedSource.id, current.sources[0].id);
-  assert.equal(importedTest.source, importedSource.id);
+  assert.equal(result.project.sources.length, 1);
+  const importedTest = result.project.aiTests.find(row => row.id !== current.aiTests[0].id);
+  assert.equal(importedTest.source, current.sources[0].id);
   assert.equal(validProject(result.project), true);
 });
 

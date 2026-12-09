@@ -157,24 +157,67 @@ export function deleteRecord(project: Project, key: ListKey, id: string): Projec
   return next;
 }
 
+/** Сухой прогон объединения: сколько записей добавится, сколько дублей и конфликтов. */
+export function previewMerge(current: Project, incoming: Project): {total: number; newRecords: number; duplicates: number; conflicts: number} {
+  const merged = structuredClone(current);
+  const copy = structuredClone(incoming);
+  const byId = new Map<string, Row>();
+  for (const key of LIST_KEYS) for (const row of merged[key]) byId.set(row.id, row);
+  const normalize = (value: unknown) => String(value ?? '').trim().toLowerCase();
+  let duplicates = 0;
+  let conflicts = 0;
+  for (const key of LIST_KEYS) {
+    for (const row of copy[key]) {
+      const existing = byId.get(row.id);
+      const sameRecord = existing &&
+        normalize(existing.name) === normalize(row.name) &&
+        normalize(existing.type) === normalize(row.type);
+      if (sameRecord) duplicates += 1;
+      else if (existing) conflicts += 1;
+    }
+  }
+  const total = LIST_KEYS.reduce((sum, key) => sum + copy[key].length, 0);
+  return { total, newRecords: total - duplicates, duplicates, conflicts };
+}
+
 /** Merge imported records without overwriting the current company card. All references
  * to an incoming ID are redirected if that ID collides with a current record. */
-export function mergeProjects(current: Project, incoming: Project): {project: Project; conflicts: number} {
+export function mergeProjects(current: Project, incoming: Project): {project: Project; conflicts: number; skipped: number} {
   if (!validProject(current) || !validProject(incoming)) throw new Error('Нельзя объединить проект с некорректной структурой или связями.');
 
   const merged = structuredClone(current);
   const copy = structuredClone(incoming);
   const currentIds = new Set(LIST_KEYS.flatMap(key => merged[key].map(row => row.id)));
   const remap = new Map<string, string>();
+  const skippedIds = new Set<string>();
+  const normalize = (value: unknown) => String(value ?? '').trim().toLowerCase();
+  const byId = new Map<string, Row>();
+  for (const key of LIST_KEYS) for (const row of merged[key]) byId.set(row.id, row);
   let conflicts = 0;
+  let skipped = 0;
 
+  // Повторный импорт того же бэкапа не должен удваивать записи: если ID
+  // совпадает и совпадают название и тип — это та же запись, пропускаем.
+  // Совпадение только по названию (разные ID) дублем не считаем: это могут
+  // быть разные записи с типовым именем.
   for (const key of LIST_KEYS) {
     for (const row of copy[key]) {
-      if (currentIds.has(row.id)) {
+      const existing = byId.get(row.id);
+      const sameRecord = existing &&
+        normalize(existing.name) === normalize(row.name) &&
+        normalize(existing.type) === normalize(row.type);
+      if (sameRecord) {
+        skippedIds.add(row.id);
+        skipped += 1;
+      } else if (currentIds.has(row.id)) {
         remap.set(row.id, crypto.randomUUID());
-        conflicts++;
+        conflicts += 1;
       }
     }
+  }
+
+  for (const key of LIST_KEYS) {
+    copy[key] = copy[key].filter(row => !skippedIds.has(row.id));
   }
 
   const scalarReferences = ['owner', 'ownerId', 'process', 'processId', 'source', 'sourceId', 'document', 'documentId'];
@@ -198,9 +241,9 @@ export function mergeProjects(current: Project, incoming: Project): {project: Pr
   }
   merged.changes = [
     ...(merged.changes || []),
-    {id: crypto.randomUUID(), at: new Date().toISOString(), message: `Проект объединён; конфликтующие ID переназначены: ${conflicts}`}
+    {id: crypto.randomUUID(), at: new Date().toISOString(), message: `Проект объединён; пропущено дублей: ${skipped}; конфликтующих ID переназначено: ${conflicts}`}
   ].slice(-100);
 
   if (!validProject(merged)) throw new Error('После объединения обнаружены некорректные связи. Исходный проект не изменён.');
-  return {project: merged, conflicts};
+  return {project: merged, conflicts, skipped};
 }

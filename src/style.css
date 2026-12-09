@@ -46,6 +46,8 @@ p{color:var(--muted);line-height:1.7}
 .eyebrow{color:var(--gold);font-size:10px;font-weight:650;letter-spacing:.18em;text-transform:uppercase}
 article,.notice{margin:15px 0;padding:21px 22px;border:1px solid var(--line-soft);border-radius:var(--radius);background:linear-gradient(145deg,rgba(46,34,37,.96),rgba(34,27,29,.98));box-shadow:0 12px 32px rgba(0,0,0,.1)}
 .notice{border-left:3px solid var(--gold);color:#d5c5bd}
+.notice b{display:block;margin-bottom:6px;color:#e7d9b8}
+.notice p{margin:0;font-size:15px;line-height:1.6}
 .cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:18px 0}
 .card{min-width:0;min-height:138px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:17px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(150deg,#2b2023,#211a1c)}
 .card:hover{border-color:rgba(210,184,120,.75);transform:translateY(-2px)}
@@ -96,3 +98,14 @@ article p:last-child{margin-bottom:0}
 .journey-step .journey-result{color:var(--gold-light);font-size:13px}
 .journey-step button{margin-top:5px}
 @media(max-width:520px){.journey-summary{padding:17px}.journey-summary strong{font-size:26px}.journey-step{padding-left:16px}}
+
+.file-button{display:inline-block;margin:8px;padding:10px 16px;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer;color:var(--text)}
+.file-button input{display:none}
+
+/* Навигация: заметный текущий раздел и крупные кнопки на телефоне. */
+aside button[aria-current="page"] { outline: 1px solid var(--gold); outline-offset: -1px; }
+@media (max-width: 760px) { aside button { min-height: 44px; } }
+
+.snapshots { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.snapshots li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); }
+.snapshots span { font-size: 12px; color: var(--text-muted); }
